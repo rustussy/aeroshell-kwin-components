@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+                          http://www.kde.org/standards/kcfg/1.0/kcfg.xsd" >
+    <kcfgfile arg="true"/>
+    <group name="Effect-aerosquash">
+        <entry name="Duration" type="UInt">
+            <default>0</default>
+        </entry>
+        <entry name="Tilt" type="Bool">
+            <default>true</default>
+            <label>Enable tilting, similar to Windows 7.</label>
+        </entry>
+        <entry name="ScaleShrink" type="Bool">
+            <default>true</default>
+            <label>Compensate for the shrink of the perspective, similar to Windows 7.</label>
+        </entry>
+        <entry name="PerspectiveDepth" type="Double">
+            <default>1.01</default>
+            <label>Distance of the virtual camera.</label>
+            <min>0.1</min>
+            <max>100</max>
+        </entry>
+        <entry name="MinimizeScale" type="Double">
+            <default>0.6</default>
+            <label>How much of the taskbar button the window shrinks down to.</label>
+            <min>0.05</min>
+            <max>1</max>
+        </entry>
+        <entry name="MinimizeOpacity" type="Double">
+            <default>0.85</default>
+            <label>Opacity of the window while it is being squashed.</label>
+            <min>0</min>
+            <max>1</max>
+        </entry>
+    </group>
+</kcfg>
