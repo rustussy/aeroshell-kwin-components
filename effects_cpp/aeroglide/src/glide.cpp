@@ -65,7 +65,8 @@ GlideEffect::GlideEffect()
 
     connect(effects, &EffectsHandler::windowAdded, this, &GlideEffect::windowAdded);
     connect(effects, &EffectsHandler::windowClosed, this, &GlideEffect::windowClosed);
-    connect(effects, &EffectsHandler::windowDataChanged, this, &GlideEffect::windowDataChanged);
+    connect(effects, &EffectsHandler::windowDataChanged, this,
+            &GlideEffect::windowDataChanged);
 }
 
 GlideEffect::~GlideEffect() = default;
@@ -77,119 +78,91 @@ void GlideEffect::reconfigure(ReconfigureFlags flags)
     // On Windows 7 and 8/8.1, window animations are approximately 220-250ms in duration.
     m_duration = std::chrono::milliseconds(animationTime<GlideConfig>(220ms));
 
-    m_inParams.accurateTilt = GlideConfig::accurateTilt();
-    m_inParams.edge = static_cast<RotationEdge>(GlideConfig::inRotationEdge());
-    m_inParams.angle.from = GlideConfig::inRotationAngle();
-    m_inParams.angle.to = 0.0;
-    m_inParams.distance.from = GlideConfig::inDistance();
-    m_inParams.distance.to = 0.0;
-    m_inParams.opacity.from = GlideConfig::inOpacity();
-    m_inParams.opacity.to = 1.0;
-
-    m_outParams.accurateTilt = GlideConfig::accurateTilt();
-    m_outParams.edge = static_cast<RotationEdge>(GlideConfig::outRotationEdge());
-    m_outParams.angle.from = 0.0;
-    m_outParams.angle.to = GlideConfig::outRotationAngle();
-    m_outParams.distance.from = 0.0;
-    m_outParams.distance.to = GlideConfig::outDistance();
-    m_outParams.opacity.from = 1.0;
-    m_outParams.opacity.to = GlideConfig::outOpacity();
+    m_params.scaleShrink = GlideConfig::scaleShrink();
+    m_params.perspectiveDepth = GlideConfig::perspectiveDepth();
 }
 
-void GlideEffect::prePaintWindow(RenderView *view, EffectWindow *w, WindowPrePaintData &data)
+void GlideEffect::prePaintWindow(RenderView *view, EffectWindow *w,
+                                 WindowPrePaintData &data)
 {
     auto animationIt = m_animations.find(w);
     if (animationIt != m_animations.end()) {
-        // Calculate the transform and opacity data before any painting actually happens, before the next frame
-        qreal t = animationIt->second.timeLine.value();
-        
-        // Add a hefty frame skip.
-        constexpr qreal dwmFrameSkipFactor = 1/60.0;
-        // This remaps t from [0, 1] to [dwmFrameSkipFactor, 1.0 - dwmFrameSkipFactor].
-        t = dwmFrameSkipFactor + (t * (1.0 - (2.0 * dwmFrameSkipFactor)));
+        // Calculate the transform and opacity data before any painting actually
+        // happens, before the next frame
+        const auto t = std::max<float>(animationIt->second.timeLine.value(), 1.0 / 60.0);
 
-        const GlideParams params = w->isDeleted() ? m_outParams : m_inParams;
-        auto newOpacity = interpolate(params.opacity.from, params.opacity.to, t);
-        w->setData(TRANSFORMATION_DATA, calculateTransform(w, params, t));
-        w->setData(OPACITY_DATA, newOpacity);
-        // Advance timing after calculating the transform data, this way the blur effect can actually catch up with the transformed window
+        float opacity = 1.f;
+
+        const QMatrix4x4 matrix =
+            calculateTransform(w, animationIt->second.open, t, &opacity);
+        w->setData(TRANSFORMATION_DATA, matrix);
+        w->setData(OPACITY_DATA, opacity);
+        // Advance timing after calculating the transform data, this way the
+        // blur effect can actually catch up with the transformed window
         animationIt->second.timeLine.advance(view);
         data.setTransformed(); // Mark the window as transformed
     }
     effects->prePaintWindow(view, w, data);
 }
 
-QMatrix4x4 GlideEffect::calculateTransform(EffectWindow *window, const GlideParams &params, qreal t)
+QMatrix4x4 GlideEffect::makePerspective()
 {
-    const QRectF rect = window->expandedGeometry().translated(-window->pos());
-    const float fovY = std::tan(qDegreesToRadians(60.0f) / 2);
-    const float aspect = rect.width() / rect.height();
-    const float zNear = 0.1f;
-    const float zFar = 100.0f;
+    const float depth = m_params.perspectiveDepth;
+    QMatrix4x4 projection;
+    projection(3, 2) = -1.0f / depth;
+    if (m_params.scaleShrink) {
+        projection.scale(1.f / depth, 1.f / depth, 1.f);
+    }
+    return projection;
+}
 
-    const float yMax = zNear * fovY;
-    const float yMin = -yMax;
-    const float xMin = yMin * aspect;
-    const float xMax = yMax * aspect;
+// The following function is based on tetawaves' DWM 3D Transforms mod:
+// https://gist.github.com/tetawaves/6eafaff6ce9c39ebc05d6e6787aec5ad#file-dwm-3d-experiment-wh-cpp-L796-L892.
+QMatrix4x4 GlideEffect::calculateTransform(EffectWindow *window, bool open, float t,
+                                           float *opacity)
+{
+    const QSizeF &rcSize = window->size();
+    const float width = rcSize.width();
+    const float height = rcSize.height();
 
-    const float scaleFactor = 1.1 * fovY / yMax;
+    const float ease = open ? std::sqrt(t) : 1.f - std::sqrt(1.f - t);
+    const float invEase = 1.f - ease;
+
+    const float pitch = open ? invEase * 5.f : ease * -5.f;
+    const float yaw = open ? 0.f : ease * -2.f;
+
+    const float pivotY = open ? 0.5f : 1.f;
+    const float zTrans = open ? invEase * 0.1f : 0.f;
+    const float yTrans = open ? invEase * -0.017f : 0.f;
+
+    *opacity = open ? ease : 1.f - t;
 
     QMatrix4x4 matrix;
-    matrix.viewport(rect);
-    matrix.frustum(xMin, xMax, yMax, yMin, zNear, zFar);
-    matrix.translate(xMin * scaleFactor, yMax * scaleFactor, -1.1);
-    matrix.scale((xMax - xMin) * scaleFactor / rect.width(), -(yMax - yMin) * scaleFactor / rect.height(), 0.001);
-    matrix.translate(-rect.x(), -rect.y());
-
-    const qreal angle = interpolate(params.angle.from, params.angle.to, t);
-    const qreal distance = interpolate(params.distance.from, params.distance.to, t);
-    switch (params.edge) {
-    case RotationEdge::Right:
-        matrix.translate(window->width(), window->height() / 2, -distance);
-        matrix.rotate(-angle, 0, 1, 0);
-        matrix.translate(-window->width(), -window->height() / 2);
-        break;
-
-    case RotationEdge::Bottom:
-        if (params.accurateTilt) {
-            // We tilt from the right side of the window (left).
-            // At defaults, this is about 3 degrees of tilt (3.33).
-            matrix.translate(0, window->height() / 2, -distance);
-            matrix.rotate(angle / 3, 0, 1, 0);
-            // Now we tilt from the bottom.
-            matrix.translate(window->width() / 2, window->height() / 2, -distance);
-            matrix.rotate(angle, 1, 0, 0);
-            matrix.translate(-window->width() / 2, -window->height());
-        } else {
-            matrix.translate(window->width() / 2, window->height(), -distance);
-            matrix.rotate(angle, 1, 0, 0);
-            matrix.translate(-window->width() / 2, -window->height());
-        }
-        break;
-
-    case RotationEdge::Left:
-        matrix.translate(0, window->height() / 2, -distance);
-        matrix.rotate(angle, 0, 1, 0);
-        matrix.translate(0, -window->height() / 2);
-        break;
-
-    case RotationEdge::Top:
-    default:
-        matrix.translate(window->width() / 2, 0, -distance);
-        matrix.rotate(-angle, 1, 0, 0);
-        matrix.translate(-window->width() / 2, 0);
-        break;
-    }
+    // Camera, producing warp via perspective.
+    matrix.translate(width / 2.f, height / 2.f, 0.f);
+    matrix *= makePerspective();
+    matrix.scale(1.f, 1.f, -1.f);
+    matrix.translate(-width / 2.f, -height / 2.f, 0.f);
+    // Model, creating depth via pitch and yaw.
+    matrix.scale(width, height, 1.f);
+    matrix.translate(0.f, pivotY + yTrans, zTrans);
+    matrix.rotate(yaw, 0.f, 1.f, 0.f);
+    matrix.rotate(pitch, 1.f, 0.f, 0.f);
+    matrix.translate(0.f, -pivotY, 0.f);
+    matrix.scale(1.f / width, 1.f / height, 1.f);
     return matrix;
 }
-void GlideEffect::apply(EffectWindow *window, int mask, WindowPaintData &data, WindowQuadList &quads)
+
+void GlideEffect::apply(EffectWindow *window, int mask, WindowPaintData &data,
+                        WindowQuadList &quads)
 {
     Q_UNUSED(mask);
     auto animationIt = m_animations.find(window);
     if (animationIt == m_animations.end()) {
         return;
     }
-    // Since we already calculated the data before painting the window, we don't have to calculate it again
+    // Since we already calculated the data before painting the window, we don't
+    // have to calculate it again
     QMatrix4x4 matrix = window->data(TRANSFORMATION_DATA).value<QMatrix4x4>();
     auto newOpacity = window->data(OPACITY_DATA).value<float>();
 
@@ -205,21 +178,39 @@ void GlideEffect::apply(EffectWindow *window, int mask, WindowPaintData &data, W
     data.multiplyOpacity(newOpacity);
 }
 
+RectF GlideEffect::damagedAreaOf(EffectWindow *w) const
+{
+    const RectF expanded = w->expandedGeometry();
+    const QRectF expandedLocal(expanded.topLeft() - w->pos(), expanded.size());
+
+    // Finds the bounding box of the transformed window.
+    const RectF transformed = w->data(TRANSFORMATION_DATA)
+                                  .value<QMatrix4x4>()
+                                  .mapRect(expandedLocal)
+                                  .translated(w->pos());
+
+    return expanded.united(transformed).adjusted(-1.0, -1.0, 1.0, 1.0);
+}
+
 void GlideEffect::postPaintScreen()
 {
     for (auto animationIt = m_animations.begin(); animationIt != m_animations.end();) {
         EffectWindow *w = animationIt->first;
-        w->addRepaintFull();
+
+        const RectF damaged = damagedAreaOf(w);
 
         if (animationIt->second.timeLine.done()) {
-            // Clear the data in case the last frame gets stuck in a transformed state, completing the animation
+            // Clear the data in case the last frame gets stuck in a transformed
+            // state, completing the animation
             w->setData(TRANSFORMATION_DATA, QVariant());
             w->setData(OPACITY_DATA, QVariant());
-            unredirect(animationIt->first);
+            unredirect(w);
             animationIt = m_animations.erase(animationIt);
         } else {
             ++animationIt;
         }
+
+        effects->addRepaint(damaged);
     }
 
     effects->postPaintScreen();
@@ -232,8 +223,7 @@ bool GlideEffect::isActive() const
 
 bool GlideEffect::supported()
 {
-    return effects->isOpenGLCompositing()
-        && effects->animationsSupported();
+    return effects->isOpenGLCompositing() && effects->animationsSupported();
 }
 
 void GlideEffect::windowAdded(EffectWindow *w)
@@ -258,13 +248,12 @@ void GlideEffect::windowAdded(EffectWindow *w)
     w->setData(WindowAddedGrabRole, QVariant::fromValue(static_cast<void *>(this)));
 
     GlideAnimation &animation = m_animations[w];
+    animation.open = true;
     animation.timeLine.reset();
     animation.timeLine.setDirection(TimeLine::Forward);
     animation.timeLine.setDuration(m_duration);
-    // Windows 7 uses a simple ease-out curve for opening windows.
-    // Note for Windows 8: Windows 8/8.1 uses a cubic ease-out curve.
-    animation.timeLine.setEasingCurve(QEasingCurve::OutCurve);
-    animation.effect = ItemEffect(w->windowItem());
+    // The easing is baked into calculateTransform().
+    animation.timeLine.setEasingCurve(QEasingCurve::Linear);
 
     redirect(w);
     effects->addRepaintFull();
@@ -276,10 +265,13 @@ void GlideEffect::windowClosed(EffectWindow *w)
     if (closeGrab && closeGrab != this) {
         return;
     }
-    if (effects->activeFullScreenEffect() || !isGlideWindow(w) || !w->isVisible() || w->skipsCloseAnimation()) {
+    if (effects->activeFullScreenEffect() || !isGlideWindow(w) || !w->isVisible()
+        || w->skipsCloseAnimation()) {
         const auto it = m_animations.find(w);
         if (it != m_animations.end()) {
             unredirect(w);
+            w->setData(TRANSFORMATION_DATA, QVariant());
+            w->setData(OPACITY_DATA, QVariant());
             m_animations.erase(it);
         }
         return;
@@ -288,27 +280,13 @@ void GlideEffect::windowClosed(EffectWindow *w)
     w->setData(WindowClosedGrabRole, QVariant::fromValue(static_cast<void *>(this)));
 
     GlideAnimation &animation = m_animations[w];
+    animation.open = false;
     animation.deletedRef = EffectWindowDeletedRef(w);
     animation.timeLine.reset();
     animation.timeLine.setDirection(TimeLine::Forward);
     animation.timeLine.setDuration(m_duration);
-
-    // Tries to mimic the curve uDWM.dll uses in Windows 8.1.
-    // Notice: Windows 7 uses a cubic ease out, but that can feel
-    // pretty heavy for an animation, especially on modern computers.
-    // On modern computers we notice hitches more because everything is
-    // much faster, so this curve gives the animation some initial
-    // velocity to work with, then has a heavy-ish drop.
-    // Note on how this works: In CSS, this curve is a
-    // cubic-bezier(0.13, 0.00, 0.73, 0.14).
-    // See this online cubic Bézier editor for the curve:
-    // https://www.curveeditor.com/#0.13,0.0,0.73,0.14
-    QEasingCurve uDWMCurve(QEasingCurve::BezierSpline);
-    uDWMCurve.addCubicBezierSegment(QPointF(0.13, 0.00),
-                                    QPointF(0.73, 0.14),
-                                    QPointF(1.0, 1.0));
-
-    animation.timeLine.setEasingCurve(uDWMCurve);
+    // The easing is baked into calculateTransform().
+    animation.timeLine.setEasingCurve(QEasingCurve::Linear);
 
     redirect(w);
     effects->addRepaintFull();
@@ -368,13 +346,7 @@ bool GlideEffect::isGlideWindow(EffectWindow *w) const
         return false;
     }
 
-    return w->isNormalWindow()
-        || w->isDialog();
-}
-
-bool GlideEffect::blocksDirectScanout() const
-{
-    return false;
+    return w->isNormalWindow() || w->isDialog();
 }
 
 } // namespace KWin

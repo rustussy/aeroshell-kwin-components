@@ -19,7 +19,7 @@
         <entry name="PerspectiveDepth" type="Double">
             <default>1.01</default>
             <label>Distance of the virtual camera.</label>
-            <min>0.1</min>
+            <min>1</min>
             <max>100</max>
         </entry>
         <entry name="MinimizeScale" type="Double">

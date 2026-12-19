@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>440</width>
-    <height>375</height>
+    <height>330</height>
    </rect>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout">
@@ -45,205 +45,47 @@
     </layout>
    </item>
    <item>
-    <widget class="QCheckBox" name="kcfg_AccurateTilt">
-     <property name="text">
-      <string>Enable a more accurate tilt effect.</string>
-     </property>
-     <property name="checked">
-      <bool>true</bool>
-     </property>
-    </widget>
-   </item>
-   <item>
-    <widget class="QGroupBox" name="groupBox_InAnimation">
+    <widget class="QGroupBox" name="groupBox_Transforms">
      <property name="title">
-      <string>Window Open Animation</string>
+      <string>Transforms</string>
      </property>
      <layout class="QFormLayout" name="formLayout">
-      <item row="0" column="0">
-       <widget class="QLabel" name="label_InRotationEdge">
+      <item row="0" column="0" colspan="2">
+       <widget class="QCheckBox" name="kcfg_ScaleShrink">
         <property name="text">
-         <string>Rotation edge:</string>
+         <string>Compensate for the shrink of the perspective, similar to Windows 7.</string>
         </property>
-       </widget>
-      </item>
-      <item row="0" column="1">
-       <widget class="QComboBox" name="kcfg_InRotationEdge">
-        <property name="sizePolicy">
-         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-          <horstretch>0</horstretch>
-          <verstretch>0</verstretch>
-         </sizepolicy>
+        <property name="checked">
+         <bool>true</bool>
         </property>
-        <item>
-         <property name="text">
-          <string>Top</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>Right</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>Bottom</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>Left</string>
-         </property>
-        </item>
-       </widget>
-      </item>
-      <item row="3" column="0">
-       <widget class="QLabel" name="label_InRotationAngle">
-        <property name="text">
-         <string>Rotation angle:</string>
-        </property>
-       </widget>
-      </item>
-      <item row="3" column="1">
-       <widget class="QSpinBox" name="kcfg_InRotationAngle">
-        <property name="sizePolicy">
-         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-          <horstretch>0</horstretch>
-          <verstretch>0</verstretch>
-         </sizepolicy>
-        </property>
-        <property name="suffix">
-         <string/>
-        </property>
-        <property name="minimum">
-         <number>-360</number>
-        </property>
-        <property name="maximum">
-         <number>360</number>
-        </property>
-       </widget>
-      </item>
-      <item row="5" column="0">
-       <widget class="QLabel" name="label_InDistance">
-        <property name="text">
-         <string>Distance:</string>
-        </property>
-       </widget>
-      </item>
-      <item row="5" column="1">
-       <widget class="QSpinBox" name="kcfg_InDistance">
-        <property name="sizePolicy">
-         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-          <horstretch>0</horstretch>
-          <verstretch>0</verstretch>
-         </sizepolicy>
-        </property>
-        <property name="minimum">
-         <number>-5000</number>
-        </property>
-        <property name="maximum">
-         <number>5000</number>
-        </property>
-        <property name="singleStep">
-         <number>5</number>
-        </property>
-       </widget>
-      </item>
-     </layout>
-    </widget>
-   </item>
-   <item>
-    <widget class="QGroupBox" name="groupBox_OutAnimation">
-     <property name="title">
-      <string>Window Close Animation</string>
-     </property>
-     <layout class="QFormLayout" name="formLayout_2">
-      <item row="0" column="0">
-       <widget class="QLabel" name="label_OutRotationEdge">
-        <property name="text">
-         <string>Rotation edge:</string>
-        </property>
-       </widget>
-      </item>
-      <item row="0" column="1">
-       <widget class="QComboBox" name="kcfg_OutRotationEdge">
-        <property name="sizePolicy">
-         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-          <horstretch>0</horstretch>
-          <verstretch>0</verstretch>
-         </sizepolicy>
-        </property>
-        <item>
-         <property name="text">
-          <string>Top</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>Right</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>Bottom</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>Left</string>
-         </property>
-        </item>
        </widget>
       </item>
       <item row="1" column="0">
-       <widget class="QLabel" name="label_OutRotationAngle">
+       <widget class="QLabel" name="label_PerspectiveDepth">
         <property name="text">
-         <string>Rotation angle:</string>
-        </property>
-       </widget>
-      </item>
-      <item row="2" column="0">
-       <widget class="QLabel" name="label_OutDistance">
-        <property name="text">
-         <string>Distance:</string>
+         <string>Camera distance:</string>
         </property>
        </widget>
       </item>
       <item row="1" column="1">
-       <widget class="QSpinBox" name="kcfg_OutRotationAngle">
+       <widget class="QDoubleSpinBox" name="kcfg_PerspectiveDepth">
         <property name="sizePolicy">
          <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
           <horstretch>0</horstretch>
           <verstretch>0</verstretch>
          </sizepolicy>
         </property>
-        <property name="suffix">
-         <string/>
+        <property name="decimals">
+         <number>2</number>
         </property>
         <property name="minimum">
-         <number>-360</number>
+         <double>1.000000000000000</double>
         </property>
         <property name="maximum">
-         <number>360</number>
-        </property>
-       </widget>
-      </item>
-      <item row="2" column="1">
-       <widget class="QSpinBox" name="kcfg_OutDistance">
-        <property name="sizePolicy">
-         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-          <horstretch>0</horstretch>
-          <verstretch>0</verstretch>
-         </sizepolicy>
-        </property>
-        <property name="minimum">
-         <number>-5000</number>
-        </property>
-        <property name="maximum">
-         <number>5000</number>
+         <double>100.000000000000000</double>
         </property>
         <property name="singleStep">
-         <number>5</number>
+         <double>0.010000000000000</double>
         </property>
        </widget>
       </item>

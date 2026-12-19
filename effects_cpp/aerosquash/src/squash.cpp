@@ -65,7 +65,7 @@ void SquashEffect::reconfigure(ReconfigureFlags flags)
 {
     Q_UNUSED(flags);
     SquashConfig::self()->read();
-    m_duration = std::chrono::milliseconds(animationTime<SquashConfig>(250ms));
+    m_duration = std::chrono::milliseconds(animationTime<SquashConfig>(220ms));
 
     m_params.tilt = SquashConfig::tilt();
     m_params.scaleShrink = SquashConfig::scaleShrink();
