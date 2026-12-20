@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            { "Name": "WackyIdeas" },
+            { "Name": "DuCanhGH" }
+        ],
+        "Category": "AeroShell",
+        "Description": "Jump list slide effect for AeroShell.",
+        "EnabledByDefault": false,
+        "License": "GPL",
+        "Name": "Jump List Slide"
+    }
+}
