@@ -8,19 +8,27 @@
         <entry name="Duration" type="UInt">
             <default>0</default>
         </entry>
-        <entry name="Tilt" type="Bool">
-            <default>true</default>
-            <label>Enable tilting, similar to Windows 7.</label>
-        </entry>
         <entry name="ScaleShrink" type="Bool">
             <default>true</default>
             <label>Compensate for the shrink of the perspective, similar to Windows 7.</label>
         </entry>
-        <entry name="PerspectiveDepth" type="Double">
-            <default>1.01</default>
-            <label>Distance of the virtual camera.</label>
-            <min>1</min>
-            <max>100</max>
+        <entry name="Yaw" type="Double">
+            <default>-8</default>
+            <label>Horizontal rotation of the window while it is being squashed in degrees. Set to 0 to disable it.</label>
+            <min>-30</min>
+            <max>30</max>
+        </entry>
+        <entry name="Pitch" type="Double">
+            <default>-5</default>
+            <label>Vertical rotation of the window while it is being squashed in degrees. Set to 0 to disable it.</label>
+            <min>-30</min>
+            <max>30</max>
+        </entry>
+        <entry name="Roll" type="Double">
+            <default>-1</default>
+            <label>Twist of the window while it is being squashed in degrees. Set to 0 to disable it.</label>
+            <min>-30</min>
+            <max>30</max>
         </entry>
         <entry name="MinimizeScale" type="Double">
             <default>0.6</default>

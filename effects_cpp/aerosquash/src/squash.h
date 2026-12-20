@@ -56,9 +56,10 @@ private:
 
     struct SquashParams
     {
-        bool tilt = true;
+        float yaw = -8.f;
+        float pitch = -5.f;
+        float roll = -1.f;
         bool scaleShrink = true;
-        float perspectiveDepth = 1.01f;
         float minimizeScale = 0.6f;
         float minimizeOpacity = 0.85f;
     };

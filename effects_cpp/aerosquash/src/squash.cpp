@@ -67,9 +67,10 @@ void SquashEffect::reconfigure(ReconfigureFlags flags)
     SquashConfig::self()->read();
     m_duration = std::chrono::milliseconds(animationTime<SquashConfig>(220ms));
 
-    m_params.tilt = SquashConfig::tilt();
+    m_params.yaw = SquashConfig::yaw();
+    m_params.pitch = SquashConfig::pitch();
+    m_params.roll = SquashConfig::roll();
     m_params.scaleShrink = SquashConfig::scaleShrink();
-    m_params.perspectiveDepth = SquashConfig::perspectiveDepth();
     m_params.minimizeScale = SquashConfig::minimizeScale();
     m_params.minimizeOpacity = SquashConfig::minimizeOpacity();
 }
@@ -99,11 +100,11 @@ void SquashEffect::prePaintWindow(RenderView *view, EffectWindow *w,
 
 QMatrix4x4 SquashEffect::makePerspective()
 {
-    float depth = m_params.perspectiveDepth;
+    const float depthInv = 1.f / 1.01f;
     QMatrix4x4 projection;
-    projection(3, 2) = depth > 0.0f ? -1.0f / depth : 0.0f;
+    projection(3, 2) = -depthInv;
     if (m_params.scaleShrink) {
-        projection.scale(1.f / depth, 1.f / depth, 1.f);
+        projection.scale(depthInv, depthInv, 1.f);
     }
     return projection;
 }
@@ -132,9 +133,9 @@ QMatrix4x4 SquashEffect::calculateTransform(EffectWindow *rc, const QRectF &rcMi
 
     *opacity = minimize ? cv * m_params.minimizeOpacity : cv;
 
-    const float pitch = m_params.tilt ? v1 * -5.f : 0.f;
-    const float yaw = m_params.tilt ? v1 * -8.f : 0.f;
-    const float roll = m_params.tilt ? v1 * -1.f : 0.f;
+    const float yaw = v1 * m_params.yaw;
+    const float pitch = v1 * m_params.pitch;
+    const float roll = v1 * m_params.roll;
 
     const float camX = width / 2.0f, camY = height / 2.0f;
 
